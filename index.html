@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Get Recycled · Cincinnati</title>
+  <meta name="description" content="A pixel-art game that tests how well you sort recycling in Cincinnati: Rumpke curbside, the Recycling & Reuse Hub, or trash." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%232e7d32'/><path d='M4 11h8M8 3l3 5H5z' stroke='%23fff3c4' stroke-width='2' fill='none'/></svg>" />
+</head>
+<body>
+  <a class="skip" href="#game">Skip to the game</a>
+
+  <!-- ============ HERO ============ -->
+  <header class="hero">
+    <button class="sound-toggle" id="soundToggle" aria-pressed="true" title="Toggle sound">
+      <span aria-hidden="true">♪</span> <span class="sound-label">Sound on</span>
+    </button>
+    <h1 class="title">
+      <span class="sr-only">Get Recycled</span>
+      <span class="title-art" id="titleArt" aria-hidden="true"></span>
+    </h1>
+    <p class="ribbon"><span>Cincinnati</span></p>
+    <p class="hero-sub">Do you <em>actually</em> know where your stuff goes? Sort 10 items and find out.</p>
+    <a class="btn btn-start" href="#game">▶ Play</a>
+    <canvas class="skyline" id="skyline" aria-hidden="true"></canvas>
+  </header>
+
+  <main>
+    <!-- ============ GAME ROW ============ -->
+    <section class="play-row" aria-label="Recycling game">
+      <aside class="side-card fact-card" aria-live="polite">
+        <h2 class="card-kicker">Did you know?</h2>
+        <canvas class="fact-icon" id="factIcon" width="64" height="64" aria-hidden="true"></canvas>
+        <p id="factText">Cincinnati diverted 19,724 tons from the landfill in 2024.</p>
+        <button class="link-btn" id="nextFact">Another fact →</button>
+      </aside>
+
+      <section class="cabinet" id="game" tabindex="-1">
+        <div class="cabinet-top">
+          <span class="hud" id="hudRound">Round —/10</span>
+          <span class="pips" id="pips" aria-label="Progress"></span>
+          <span class="hud" id="hudScore">★ 0</span>
+        </div>
+
+        <!-- start screen -->
+        <div class="screen" id="screenStart">
+          <h2 class="screen-title">Sort it out!</h2>
+          <p class="screen-copy">An item will drop in. Decide where it goes in Cincinnati:</p>
+          <ul class="legend">
+            <li><canvas data-sprite="bin_curb"></canvas><b>Curbside</b><span>Your Rumpke recycling cart</span></li>
+            <li><canvas data-sprite="bin_hub"></canvas><b>The Hub</b><span>Recycling &amp; Reuse Hub drop-off</span></li>
+            <li><canvas data-sprite="bin_trash"></canvas><b>Trash</b><span>Neither takes it, so it goes to the landfill</span></li>
+          </ul>
+          <fieldset class="modes">
+            <legend>Choose your level</legend>
+            <label class="mode"><input type="radio" name="mode" value="easy" /><span class="mode-name">Easy</span><span class="mode-stars" aria-hidden="true">★☆☆</span><span class="mode-blurb">Everyday items + hints</span></label>
+            <label class="mode"><input type="radio" name="mode" value="medium" checked /><span class="mode-name">Medium</span><span class="mode-stars" aria-hidden="true">★★☆</span><span class="mode-blurb">Needs local know-how</span></label>
+            <label class="mode"><input type="radio" name="mode" value="hard" /><span class="mode-name">Hard</span><span class="mode-stars" aria-hidden="true">★★★</span><span class="mode-blurb">Edge cases, 12s timer</span></label>
+          </fieldset>
+          <button class="btn" id="startBtn">Press Start</button>
+          <p class="best" id="bestLine"></p>
+        </div>
+
+        <!-- play screen -->
+        <div class="screen hidden" id="screenPlay">
+          <div class="stage">
+            <div class="pedestal">
+              <canvas id="itemCanvas" class="item-sprite" width="128" height="128" aria-hidden="true"></canvas>
+            </div>
+            <p class="item-name" id="itemName" aria-live="polite"></p>
+            <p class="question">Where should this go?</p>
+            <div class="timer hidden" id="timer" aria-hidden="true"><span id="timerBar"></span></div>
+            <button class="hint-btn hidden" id="hintBtn">💡 Need a hint?</button>
+            <p class="hint-text hidden" id="hintText" aria-live="polite"></p>
+          </div>
+          <div class="bins" role="group" aria-label="Choose a destination">
+            <button class="bin" data-dest="curb"><canvas data-sprite="bin_curb"></canvas><span>Curbside</span><kbd>1</kbd></button>
+            <button class="bin" data-dest="hub"><canvas data-sprite="bin_hub"></canvas><span>The Hub</span><kbd>2</kbd></button>
+            <button class="bin" data-dest="trash"><canvas data-sprite="bin_trash"></canvas><span>Trash</span><kbd>3</kbd></button>
+          </div>
+          <div class="feedback hidden" id="feedback" role="status" aria-live="assertive">
+            <p class="fb-head" id="fbHead"></p>
+            <p class="fb-why" id="fbWhy"></p>
+            <p class="fb-tip" id="fbTip"></p>
+            <button class="btn btn-small" id="nextBtn">Next ▶</button>
+          </div>
+        </div>
+
+        <!-- results screen -->
+        <div class="screen hidden" id="screenEnd">
+          <div class="certificate">
+            <p class="cert-kicker">Your recycling grade</p>
+            <p class="grade" id="gradeLetter">A</p>
+            <p class="grade-title" id="gradeTitle"></p>
+            <p class="grade-score" id="gradeScore"></p>
+            <p class="grade-msg" id="gradeMsg"></p>
+          </div>
+          <div class="review" id="review"></div>
+          <div class="end-actions">
+            <button class="btn" id="againBtn">Play again</button>
+            <button class="btn btn-ghost" id="levelUpBtn">Try Hard mode</button>
+            <button class="btn btn-ghost" id="menuBtn">Change level</button>
+            <a class="btn btn-ghost" href="#how">Study the guides ↓</a>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-card hub-card">
+        <h2 class="card-kicker">The Hub</h2>
+        <canvas data-sprite="bin_hub" class="hub-icon" aria-hidden="true"></canvas>
+        <p class="hub-addr"><b>911 Evans St</b><br />Lower Price Hill</p>
+        <dl class="hours">
+          <dt>Tue</dt><dd>10am–2pm</dd>
+          <dt>Thu</dt><dd>12pm–6pm</dd>
+          <dt>Sat</dt><dd>10am–2pm</dd>
+        </dl>
+        <p class="small">Takes what curbside can't: soft plastics, foam, electronics, batteries, bulbs and more.</p>
+        <a class="link-btn" href="https://www.cincinnatirecyclingandreusehub.org/" target="_blank" rel="noopener">Visit the Hub site ↗</a>
+      </aside>
+    </section>
+
+    <!-- ============ INFOGRAPHIC STRIP ============ -->
+    <section class="stats" aria-label="Recycling by the numbers">
+      <div class="stat">
+        <p class="stat-num">21%</p>
+        <div class="meter" role="img" aria-label="21 percent of Cincinnati's waste was diverted from landfill in 2024"><span style="--v:21%"></span></div>
+        <p class="stat-label">of Cincinnati's waste was kept out of the landfill in 2024</p>
+      </div>
+      <div class="stat">
+        <p class="stat-num">60 days</p>
+        <p class="stat-label">for a recycled aluminum can to be back on a store shelf</p>
+      </div>
+      <div class="stat">
+        <p class="stat-num">1M+ tons</p>
+        <p class="stat-label">diverted by Cincinnati's recycling program in 35+ years</p>
+      </div>
+      <div class="stat">
+        <p class="stat-num">900%</p>
+        <p class="stat-label">rise in battery-caused fires at waste facilities since 2016</p>
+      </div>
+    </section>
+
+    <!-- ============ FLOWCHART ============ -->
+    <section class="how" id="how" aria-labelledby="howTitle">
+      <h2 class="section-title" id="howTitle">How to recycle in Cincinnati</h2>
+      <p class="section-sub">Holding something and not sure where it goes? Start at the top and follow the path.</p>
+
+      <div class="flowchart">
+        <div class="fc-row">
+          <div class="fc-node fc-prep">
+            <span class="fc-tag">Start</span>
+            <b>Empty it. Rinse it. Let it dry.</b>
+            <small>Both curbside and the Hub need clean items. Can't get it clean (greasy napkins, food)? It's trash or compost.</small>
+          </div>
+        </div>
+        <div class="fc-down" aria-hidden="true"><span>▼</span></div>
+
+        <div class="fc-row">
+          <div class="fc-node"><span class="fc-tag">1</span><b>Is it a battery, electronic, lightbulb or vape?</b></div>
+          <div class="fc-yes" aria-hidden="true"><span>Yes</span></div>
+          <div class="fc-out out-hub"><canvas data-sprite="batteries" aria-hidden="true"></canvas><div><b><span class="sr-only">Yes: </span>The Hub · E-Waste Plus</b><small>Small fee. Never put these in the trash, because they start fires!</small></div></div>
+        </div>
+        <div class="fc-down" aria-hidden="true"><span>No ▼</span></div>
+
+        <div class="fc-row">
+          <div class="fc-node"><span class="fc-tag">2</span><b>Is it a plastic bottle, jug, tub or cup? A can, carton, glass bottle or jar? Paper or cardboard?</b></div>
+          <div class="fc-yes" aria-hidden="true"><span>Yes</span></div>
+          <div class="fc-out out-curb"><canvas data-sprite="bin_curb" aria-hidden="true"></canvas><div><b><span class="sr-only">Yes: </span>Curbside cart</b><small>Loose, never bagged. Plastic lids back on. Boxes flattened.</small></div></div>
+        </div>
+        <div class="fc-down" aria-hidden="true"><span>No ▼</span></div>
+
+        <div class="fc-row">
+          <div class="fc-node"><span class="fc-tag">3</span><b>Is it crinkly or soft plastic, foam, any other plastic, foil, or an oral-care item?</b></div>
+          <div class="fc-yes" aria-hidden="true"><span>Yes</span></div>
+          <div class="fc-out out-hub"><canvas data-sprite="chip_bag" aria-hidden="true"></canvas><div><b><span class="sr-only">Yes: </span>The Hub · recycling</b><small>Chip bags, bread bags, foam takeout boxes, straws, toothpaste tubes, #1–7 plastics.</small></div></div>
+        </div>
+        <div class="fc-down" aria-hidden="true"><span>No ▼</span></div>
+
+        <div class="fc-row">
+          <div class="fc-node"><span class="fc-tag">4</span><b>Could someone still use it?</b></div>
+          <div class="fc-yes" aria-hidden="true"><span>Yes</span></div>
+          <div class="fc-out out-reuse"><canvas data-sprite="eyeglasses" aria-hidden="true"></canvas><div><b><span class="sr-only">Yes: </span>Reuse it</b><small>Hub reuse shelves (glasses, corks, pens, hangers, pill bottles), the Hub Shop, or a thrift store.</small></div></div>
+        </div>
+        <div class="fc-down" aria-hidden="true"><span>No ▼</span></div>
+
+        <div class="fc-row">
+          <div class="fc-out out-trash fc-end"><canvas data-sprite="bin_trash" aria-hidden="true"></canvas><div><b>Trash</b><small>The last resort: it goes to the landfill.</small></div></div>
+        </div>
+      </div>
+      <p class="fc-note"><b>Motor oil, chemicals, needles or medicine?</b> Don't trash or recycle them. Use Hamilton County's household hazardous waste drop-off.</p>
+    </section>
+
+    <!-- ============ LEARN ============ -->
+    <section class="learn" id="learn">
+      <h2 class="section-title">Level up your sorting</h2>
+      <br>
+      <div class="guides">
+        <details class="guide" open>
+          <summary><canvas data-sprite="leaf" aria-hidden="true"></canvas><span>Why recycling matters</span></summary>
+          <div class="guide-body">
+            <p>Every item you recycle replaces raw material that would otherwise be mined, drilled or logged. It also saves the energy needed to process that raw material, and it keeps waste out of landfills, where food and paper rot into <b>methane</b>, a greenhouse gas many times stronger than CO₂.</p>
+            <div class="flow" role="img" aria-label="Journey of a can: your cart, the Rumpke truck, the sorting facility in St. Bernard, and back on the shelf as a new can in about 60 days">
+              <div class="flow-step"><canvas data-sprite="bin_curb"></canvas><span>Your cart</span></div>
+              <i aria-hidden="true">▶</i>
+              <div class="flow-step"><canvas data-sprite="truck"></canvas><span>Pickup truck<br /><small>every other week</small></span></div>
+              <i aria-hidden="true">▶</i>
+              <div class="flow-step"><canvas data-sprite="factory"></canvas><span>Sorting plant<br /><small>Vine St, St. Bernard</small></span></div>
+              <i aria-hidden="true">▶</i>
+              <div class="flow-step"><canvas data-sprite="soda_can"></canvas><span>New can<br /><small>~60 days later</small></span></div>
+            </div>
+            <p>But recycling only works when the right things go in. One greasy box, a tangled bag or a stray battery can <b>contaminate a load</b>, jam machines or start a fire. That's why <b>sorting correctly</b> matters as much as recycling at all.</p>
+            <p class="callout">This project supports UN Sustainable Development Goals <b>11 (Sustainable Cities)</b> and <b>12 (Responsible Consumption &amp; Production)</b>.</p>
+          </div>
+        </details>
+
+        <details class="guide">
+          <summary><canvas data-sprite="bin_curb" aria-hidden="true"></canvas><span>Cincinnati curbside (Rumpke)</span></summary>
+          <div class="guide-body">
+            <div class="two-col">
+              <div class="yes">
+                <h3>✔ Yes, in the cart</h3>
+                <ul>
+                  <li>Plastic <b>bottles, jugs, tubs &amp; cups</b>, lids reattached</li>
+                  <li>Glass <b>bottles &amp; jars</b>, any color</li>
+                  <li>Aluminum &amp; steel <b>cans</b>, empty <b>aerosols</b></li>
+                  <li><b>Cartons</b> (milk, juice, broth)</li>
+                  <li><b>Cardboard</b>, flattened to 3 ft × 3 ft</li>
+                  <li>Paper, mail, magazines, <b>paperboard</b>, pizza boxes</li>
+                  <li>Paper cups, without lids or straws</li>
+                </ul>
+              </div>
+              <div class="no">
+                <h3>✘ Never in the cart</h3>
+                <ul>
+                  <li><b>Plastic bags</b> &amp; film wrap</li>
+                  <li><b>Batteries</b> &amp; electronics</li>
+                  <li>Foam / Styrofoam</li>
+                  <li>Hoses, cords, chains, hangers ("tanglers")</li>
+                  <li>Clothing &amp; textiles</li>
+                  <li>Clamshells, cutlery, toys, buckets</li>
+                  <li>Food, ceramics, drinking glasses</li>
+                  <li>Needles of any kind</li>
+                </ul>
+              </div>
+            </div>
+            <ol class="rules">
+              <li><b>Empty &amp; rinse.</b> No need to scrub.</li>
+              <li><b>Loose, never bagged.</b> The only exception: shredded paper in a clear bag.</li>
+              <li><b>Bottle, jug, tub or cup?</b> If a plastic isn't one of those shapes, leave it out.</li>
+              <li>Pickup is <b>every other week</b> on your trash day. Contaminated carts get tagged and left behind.</li>
+            </ol>
+          </div>
+        </details>
+
+        <details class="guide">
+          <summary><canvas data-sprite="bin_hub" aria-hidden="true"></canvas><span>The Recycling &amp; Reuse Hub</span></summary>
+          <div class="guide-body">
+            <p>The <b>Cincinnati Recycling &amp; Reuse Hub</b> fills the gaps curbside can't. It's a nonprofit drop-off center at <b>911 Evans St</b> in Lower Price Hill (park in the lot on Woodrow St).</p>
+            <div class="hub-grid">
+              <div><canvas data-sprite="plastic_bag" aria-hidden="true"></canvas><h3>General plastics</h3><p>Soft plastics (bags, bubble wrap), rigid plastics, clean white foam. Included with a <b>Hub Club</b> membership ($10–15/mo) or a 30-day pass.</p></div>
+              <div><canvas data-sprite="batteries" aria-hidden="true"></canvas><h3>E-Waste Plus</h3><p>Electronics in any condition, batteries, lightbulbs, vapes, ink cartridges, CDs &amp; VHS. Small fees apply; lithium batteries are free.</p></div>
+              <div><canvas data-sprite="eyeglasses" aria-hidden="true"></canvas><h3>Reusables, free</h3><p>Eyeglasses, shoes, jeans, pill bottles and wrapped utensils go to local nonprofits.</p></div>
+              <div><canvas data-sprite="cardboard" aria-hidden="true"></canvas><h3>Hub Shop</h3><p>Donate usable household items, or shop secondhand school supplies, pots and cards on the 4th floor.</p></div>
+            </div>
+            <p class="callout"><b>Prep:</b> clean &amp; dry, sorted by type, plastics nested by number. Cash preferred. The Hub does <b>not</b> take items that belong in your curbside cart, or furniture, mattresses, clothing (other than jeans and shoes), paint or hazardous waste.</p>
+          </div>
+        </details>
+
+        <details class="guide">
+          <summary><canvas data-sprite="water_bottle" aria-hidden="true"></canvas><span>Recycling 101: myths &amp; mistakes</span></summary>
+          <div class="guide-body">
+            <dl class="myths">
+              <dt>"The ♻ arrows mean it's recyclable."</dt>
+              <dd><b>Myth.</b> The number inside just names the plastic type. In Cincinnati, the <em>shape</em> matters: bottle, jug, tub or cup.</dd>
+              <dt>"Toss it in, they'll sort it out."</dt>
+              <dd>That's <b>wishcycling</b>. Wrong items jam machines, endanger workers and can ruin whole bales.</dd>
+              <dt>"I should bag my recycling."</dt>
+              <dd><b>Never.</b> Bags wrap around sorting screens. Dump items loose.</dd>
+              <dt>"Lids off."</dt>
+              <dd>In Cincinnati, <b>plastic lids go back on</b> bottles, jugs and tubs.</dd>
+              <dt>"Dead batteries can go in the trash."</dt>
+              <dd><b>No!</b> Batteries spark fires in trucks and facilities. Take them to the Hub.</dd>
+            </dl>
+            <p class="callout big">When in doubt, <b>leave it out</b>, and look it up.</p>
+          </div>
+        </details>
+
+        <details class="guide">
+          <summary><canvas data-sprite="jeans" aria-hidden="true"></canvas><span>Beyond the bin: sustainability</span></summary>
+          <div class="guide-body">
+            <div class="pyramid" role="img" aria-label="Waste hierarchy from best to worst: Refuse, Reduce, Reuse and Repair, Recycle, Landfill">
+              <div style="--w:30%" class="lvl l1">Refuse</div>
+              <div style="--w:45%" class="lvl l2">Reduce</div>
+              <div style="--w:60%" class="lvl l3">Reuse &amp; repair</div>
+              <div style="--w:78%" class="lvl l4">Recycle</div>
+              <div style="--w:96%" class="lvl l5">Landfill</div>
+            </div>
+            <p>Recycling is great, but it's close to the <b>bottom</b> of the waste pyramid. The best item is the one you never needed to throw away.</p>
+            <ul class="tips">
+              <li><b>Refuse:</b> skip the bag, the straw and the plastic utensils.</li>
+              <li><b>Reduce:</b> buy in bulk, choose less packaging, bring a refillable bottle.</li>
+              <li><b>Reuse &amp; repair:</b> thrift it, fix it (the Hub's Tinker Team repairs items), or donate it.</li>
+              <li><b>Compost:</b> food scraps make up a big share of landfill methane.</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Rules are summarized from
+      <a href="https://www.rumpke.com/residential/recycling-services/acceptable-items" target="_blank" rel="noopener">Rumpke</a>,
+      the <a href="https://www.cincinnati-oh.gov/recycling/" target="_blank" rel="noopener">City of Cincinnati</a>, and the
+      <a href="https://www.cincinnatirecyclingandreusehub.org/accepted-items" target="_blank" rel="noopener">Cincinnati Recycling &amp; Reuse Hub</a>.
+      <br>After many years of free service, as of August 2026, the Recycling Hub charges members a small fee to drop off material to offset recycling costs.  </p>
+  </footer>
+
+  <script src="js/sprites.js"></script>
+  <script src="js/items.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
