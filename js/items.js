@@ -186,6 +186,9 @@ const ITEMS = [
   { id: 'cigarette', name: 'Cigarette butt', answer: 'trash',
     why: 'Cigarette filters are plastic (cellulose acetate) and toxic. They are trash, never litter.',
     tip: 'Butts are one of the most common items of litter on Earth.' },
+  { id: 'pump', name: 'Soap dispenser pump', answer: 'trash',
+    why: 'The City says to remove pumps and sprayers and throw them away. Their metal springs and mixed parts can’t be sorted.',
+    tip: 'Only the pump is trash. The empty bottle still goes curbside with its cap on!' },
   { id: 'mirror', name: 'Cracked mirror', answer: 'trash',
     why: 'Mirror glass has coatings that contaminate recycled glass, so it is trash.',
     tip: 'Tape the cracks and wrap it so it can\'t cut anyone.' },
@@ -212,14 +215,14 @@ const LEVELS = {
   foil: 3, cork: 3, six_pack: 3, deodorant: 3, socks: 3,
   napkin: 1, banana_peel: 1, diaper: 1, cigarette: 1,
   ceramic_mug: 2, garden_hose: 2, mirror: 2,
-  drinking_glass: 3, packing_peanuts: 3, silica_packet: 3, yoga_mat: 3,
+  drinking_glass: 3, packing_peanuts: 3, pump: 3, silica_packet: 3, yoga_mat: 3,
 };
 ITEMS.forEach((i) => { i.level = LEVELS[i.id] || 2; });
 
 const MODES = {
   easy:   { label: 'Easy',   levels: [1],    prefer: 1, hints: true,  timer: 0,  blurb: 'Everyday items, plus a hint button.' },
-  medium: { label: 'Medium', levels: [1, 2], prefer: 2, hints: false, timer: 0,  blurb: 'Trickier items that take local know-how.' },
-  hard:   { label: 'Hard',   levels: [2, 3], prefer: 3, hints: false, timer: 12, blurb: 'Edge cases, with 12 seconds per item!' },
+  medium: { label: 'Medium', levels: [2], prefer: 2, hints: false, timer: 0,  blurb: 'Trickier items that take local know-how.' },
+  hard:   { label: 'Hard',   levels: [3], prefer: 3, hints: false, timer: 12, blurb: 'Edge cases, with 12 seconds per item!' },
 };
 
 const HINTS = {

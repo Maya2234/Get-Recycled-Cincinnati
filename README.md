@@ -37,11 +37,16 @@ The game is the hook and the guides are the reference. The design keeps both on 
 ## 3. How it works
 
 ### The game
-1. Press **Start**. A balanced deck of 10 items is drawn (3 curbside, 3 Hub, 3 trash, plus 1 wildcard) from **42 hand-drawn pixel items**. Items from your previous game are avoided so replays feel fresh.
-2. Each item drops onto a pedestal. Choose a destination by **clicking a bin, pressing 1 / 2 / 3, or dragging the item onto a bin** (works on touch too).
+1. Pick a level and press **Start**. A balanced deck of 10 items is drawn (3 curbside, 3 Hub, 3 trash, plus 1 wildcard) from **58 hand-drawn pixel items**. Items from your previous game are avoided so replays feel fresh.
+   - **Easy:** everyday items, plus a hint button.
+   - **Medium:** items that take local know-how.
+   - **Hard:** tricky edge cases with a 12-second timer per item.
+   - Each level draws only from its own items, so easy items never show up in Hard.
+2. Each item drops onto a pedestal. **Drag it into a bin.** The bins bounce while you drag, open with a "Drop!" label when you hover, and the item flies in when you let go. A missed drop springs back. Tapping a bin or pressing 1 / 2 / 3 also works, for keyboard and accessibility.
 3. Instant feedback: the correct bin is marked with a check, a wrong pick shakes, and a panel explains *why* with a Cincinnati-specific tip.
 4. The progress pips at the top fill green or red. Three right answers in a row starts a 🔥 streak.
-5. After round 10 you get a **letter grade** and a title, plus a review of every item you missed. A score of 9+ triggers pixel-leaf confetti. Your best score is saved in your browser.
+5. After round 10 you get a **letter grade** and a title, plus a review of every item you missed. A score of 9+ triggers pixel-leaf confetti, and 8+ suggests trying the next level. Your best score per level is saved in your browser.
+6. **Challenge a friend:** an editable text template with your grade, level and a 🟩🟥 result row. Text it, copy it, or use your phone's share sheet.
 
 | Question | Feedback | Results |
 |---|---|---|
@@ -59,6 +64,9 @@ The game is the hook and the guides are the reference. The design keeps both on 
 - **Did you know?** A rotating card of Cincinnati recycling facts.
 - **The Hub.** Address, hours, and what the Hub takes.
 - **By the numbers.** An infographic strip: 21% diversion meter, the can's 60-day loop, 1M+ tons diverted, and the 900% rise in battery fires.
+
+### How-to-recycle flowchart
+A step-by-step decision path: clean it → battery or electronic? → bottle, jug, tub, cup, can, carton, jar or paper? → soft plastic, foam, foil or oral care? → can someone reuse it? → trash. Each "yes" branch ends at the right destination, with prep tips.
 
 ### Expandable guides
 1. **Why recycling matters.** A "journey of a can" infographic (cart, truck, sorting plant, new can).
@@ -84,7 +92,7 @@ All art is generated in code: sprites are 16×16 character grids drawn to `<canv
 index.html        page structure and guide content
 css/style.css     all styling (pixel frames, layout, animation)
 js/sprites.js     palette + 48 hand-authored 16x16 sprites + renderer
-js/items.js       42 game items with answers, explanations, tips; grade table
+js/items.js       58 game items with difficulty levels with answers, explanations, tips; grade table
 js/art.js         textile title letters, tiled world background, skyline
 js/game.js        game loop, input (click/keys/drag), sound, facts, results
 ```

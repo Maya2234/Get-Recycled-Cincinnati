@@ -33,6 +33,8 @@
     right: () => blip([[660, 0.08], [880, 0.08], [1320, 0.14]]),
     wrong: () => blip([[220, 0.12], [165, 0.22]]),
     start: () => blip([[523, 0.07], [659, 0.07], [784, 0.07], [1047, 0.15]]),
+    pick: () => blip([[440, 0.05], [587, 0.06]]),
+    whoosh: () => blip([[880, 0.04], [660, 0.04], [440, 0.06]]),
     end: () => blip([[784, 0.1], [988, 0.1], [1175, 0.1], [1568, 0.3]]),
   };
   const soundBtn = $('#soundToggle');
@@ -161,7 +163,9 @@
     const cv = $('#itemCanvas');
     drawSprite(item.id, 8, cv);
     cv.classList.remove('drop'); void cv.offsetWidth; cv.classList.add('drop');
+    cv.classList.remove('flying', 'gone', 'dragging', 'returning');
     cv.style.transform = '';
+    offset = { x: 0, y: 0 };
     $('#itemName').textContent = item.name;
     $('#feedback').classList.add('hidden');
     $('#hintBtn').classList.toggle('hidden', !MODES[mode].hints);
@@ -210,6 +214,7 @@
   function pickOne(a) { return a[Math.floor(Math.random() * a.length)]; }
 
   function advance() {
+    if (!answered) return;
     round++;
     if (round >= ROUNDS) endGame();
     else nextItem();
@@ -258,12 +263,42 @@
     const up = $('#levelUpBtn');
     up.classList.toggle('hidden', !(next && score >= 8));
     if (next) { up.textContent = `Try ${MODES[next].label} mode ▲`; up.dataset.next = next; }
+    buildShare(g);
     show('end');
     SFX.end();
     if (score >= 9) confetti();
     renderHud();
     $('#hudRound').textContent = 'Complete!';
   }
+
+  /* ---------- share score ---------- */
+  function buildShare(g) {
+    const squares = results.map((r) => (r.correct ? '🟩' : '🟥')).join('');
+    const url = location.href.split('#')[0];
+    const text =
+      `♻️ I got ${/^[AF]/.test(g.grade) ? 'an' : 'a'} ${g.grade} on Get Recycled: Cincinnati! (${MODES[mode].label} mode, ${score}/10)\n` +
+      `${squares}\n` +
+      `I'm officially a "${g.title}". Think you can sort better than me? 🗑️\n` +
+      url;
+    $('#shareText').value = text;
+    $('#shareStatus').textContent = '';
+    $('#nativeShareBtn').classList.toggle('hidden', !navigator.share);
+    updateSms();
+  }
+  function updateSms() {
+    $('#smsBtn').href = 'sms:?&body=' + encodeURIComponent($('#shareText').value);
+  }
+  $('#shareText').addEventListener('input', updateSms);
+  $('#copyBtn').addEventListener('click', async () => {
+    const t = $('#shareText');
+    try { await navigator.clipboard.writeText(t.value); }
+    catch (e) { t.select(); document.execCommand('copy'); }
+    $('#shareStatus').textContent = 'Copied! Paste it into a text, chat or post.';
+  });
+  $('#nativeShareBtn').addEventListener('click', async () => {
+    try { await navigator.share({ title: 'Get Recycled: Cincinnati', text: $('#shareText').value }); }
+    catch (e) { /* user cancelled */ }
+  });
 
   function paintBest() {
     const best = localStorage.getItem('gr-best-' + mode);
@@ -304,45 +339,92 @@
     $('#hintBtn').disabled = true;
   });
   $('#nextBtn').addEventListener('click', advance);
-  document.querySelectorAll('.bin').forEach((b) => b.addEventListener('click', () => choose(b.dataset.dest)));
+  /* ---------- drag-and-drop into bins (mouse + touch) ---------- */
+  const sprite = $('#itemCanvas');
+  const bins = [...document.querySelectorAll('.bin')];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let drag = null, flying = false, offset = { x: 0, y: 0 };
+
+  function setOffset(x, y, extra = '') {
+    offset = { x, y };
+    sprite.style.transform = `translate(${x}px, ${y}px) ${extra}`;
+  }
+
+  /* Fly the item into a bin, then score it. Used by drag, click and keys. */
+  function flyInto(bin) {
+    if (answered || flying || !bin) return;
+    const dest = bin.dataset.dest;
+    if (reduceMotion.matches) { choose(dest); return; }
+    flying = true;
+    stopTimer();
+    const s = sprite.getBoundingClientRect();
+    const t = bin.querySelector('canvas').getBoundingClientRect();
+    const dx = t.left + t.width / 2 - (s.left + s.width / 2);
+    const dy = t.top + t.height * 0.35 - (s.top + s.height / 2);
+    bins.forEach((b) => b.classList.toggle('lid-open', b === bin));
+    sprite.classList.add('flying');
+    sprite.classList.remove('dragging');
+    setOffset(offset.x + dx, offset.y + dy, 'scale(.22) rotate(25deg)');
+    SFX.whoosh();
+    setTimeout(() => {
+      sprite.classList.add('gone');
+      bin.classList.remove('lid-open');
+      bin.classList.add('gulp');
+      setTimeout(() => bin.classList.remove('gulp'), 400);
+      flying = false;
+      choose(dest);
+    }, 340);
+  }
+
+  bins.forEach((b) => b.addEventListener('click', () => flyInto(b)));
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('summary, a, input, textarea')) return;
+    if (e.target.closest && e.target.closest('summary, a, input, textarea')) return;
     if (screens.play.classList.contains('hidden')) return;
     const map = { '1': 'curb', '2': 'hub', '3': 'trash' };
-    if (map[e.key] && !answered) { e.preventDefault(); choose(map[e.key]); }
+    if (map[e.key] && !answered) {
+      e.preventDefault();
+      flyInto(bins.find((b) => b.dataset.dest === map[e.key]));
+    }
   });
 
-  // drag the item onto a bin (mouse + touch)
-  const sprite = $('#itemCanvas');
-  let drag = null;
   sprite.addEventListener('pointerdown', (e) => {
-    if (answered) return;
+    if (answered || flying) return;
+    e.preventDefault();
     drag = { x: e.clientX, y: e.clientY };
     sprite.setPointerCapture(e.pointerId);
     sprite.classList.add('dragging');
+    $('#screenPlay').classList.add('is-dragging');
+    SFX.pick();
   });
   sprite.addEventListener('pointermove', (e) => {
     if (!drag) return;
-    sprite.style.transform = `translate(${e.clientX - drag.x}px, ${e.clientY - drag.y}px) scale(.8)`;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    const tilt = Math.max(-18, Math.min(18, dx / 12));
+    setOffset(dx, dy, `scale(.85) rotate(${tilt}deg)`);
     const over = binAt(e.clientX, e.clientY);
-    document.querySelectorAll('.bin').forEach((b) => b.classList.toggle('hover', b === over));
+    bins.forEach((b) => b.classList.toggle('lid-open', b === over));
   });
   const endDrag = (e) => {
     if (!drag) return;
     drag = null;
-    sprite.classList.remove('dragging');
+    $('#screenPlay').classList.remove('is-dragging');
     const over = binAt(e.clientX, e.clientY);
-    document.querySelectorAll('.bin').forEach((b) => b.classList.remove('hover'));
-    sprite.style.transform = '';
-    if (over) choose(over.dataset.dest);
+    if (over && !answered) { flyInto(over); return; }
+    // missed every bin: spring back to the pedestal
+    bins.forEach((b) => b.classList.remove('lid-open'));
+    sprite.classList.remove('dragging');
+    sprite.classList.add('returning');
+    setOffset(0, 0);
+    setTimeout(() => sprite.classList.remove('returning'), 300);
   };
   sprite.addEventListener('pointerup', endDrag);
   sprite.addEventListener('pointercancel', endDrag);
   function binAt(x, y) {
-    return [...document.querySelectorAll('.bin')].find((b) => {
+    return bins.find((b) => {
       const r = b.getBoundingClientRect();
-      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      const pad = 18; // a little forgiveness around each bin
+      return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
     });
   }
 

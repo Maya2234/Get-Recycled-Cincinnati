@@ -587,3 +587,52 @@ main { max-width: 1240px; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; }
   .sound-toggle { top: .5rem; right: .5rem; }
   .hero { padding-top: 3rem; }
 }
+
+/* ===================== SHARE ===================== */
+.share {
+  width: 100%; max-width: 560px; margin-top: 1.4rem; text-align: left;
+  background: var(--cream); border: 3px solid var(--ink); padding: .9rem 1rem 1rem;
+}
+.share h3 { font: .7rem var(--font-pixel); color: var(--green); margin: 0 0 .6rem; }
+.share textarea {
+  width: 100%; resize: vertical; font: .95rem/1.45 var(--font-body); color: var(--ink);
+  background: #fff; border: 3px solid var(--ink); padding: .6rem .7rem;
+}
+.share-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.share-status { margin: .4rem 0 0; font-size: .9rem; color: var(--green); font-weight: 700; min-height: 1.2em; }
+.mode-stars { display: flex; gap: 3px; margin: .1rem 0 .15rem; }
+.mode-stars i { width: 10px; height: 10px; border: 2px solid var(--ink); background: transparent; }
+.mode-stars[data-n="1"] i:nth-child(-n+1),
+.mode-stars[data-n="2"] i:nth-child(-n+2),
+.mode-stars[data-n="3"] i:nth-child(-n+3) { background: var(--orange); }
+
+/* ===================== DRAG & DROP ===================== */
+.question b { color: var(--green); }
+.question-alt { display: block; font-size: .85rem; color: var(--ink-soft); }
+.drag-cue { display: inline-block; animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 6px; } }
+
+.item-sprite { position: relative; z-index: 5; filter: drop-shadow(0 6px 0 rgba(43, 43, 58, .18)); }
+.item-sprite:hover:not(.dragging):not(.flying) { scale: 1.06; }
+.item-sprite.dragging {
+  cursor: grabbing; animation: none;
+  filter: drop-shadow(0 18px 6px rgba(43, 43, 58, .3));
+}
+.item-sprite.returning { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.item-sprite.flying { animation: none; transition: transform .34s cubic-bezier(.55, -0.35, .75, .9); }
+.item-sprite.gone { opacity: 0; }
+.pedestal { position: relative; z-index: 5; }
+
+/* bins react while something is being dragged */
+.is-dragging .bin:not(.lid-open) { animation: binReady 1s ease-in-out infinite; }
+@keyframes binReady { 50% { transform: translateY(-3px); } }
+.bin canvas { transition: transform .15s; transform-origin: 50% 100%; }
+.bin.lid-open { background: #fff; transform: translateY(-6px) scale(1.05); box-shadow: 0 12px 0 var(--ink); }
+.bin.lid-open canvas { transform: rotate(-8deg) scale(1.1); }
+.bin.lid-open::before {
+  content: 'Drop!'; position: absolute; top: -26px; left: 50%; translate: -50% 0;
+  font: .5rem var(--font-pixel); background: var(--ink); color: var(--cream); padding: 4px 6px;
+  white-space: nowrap; z-index: 2;
+}
+.bin.gulp canvas { animation: gulp .4s; }
+@keyframes gulp { 30% { transform: scale(1.25, .8); } 60% { transform: scale(.9, 1.1); } }

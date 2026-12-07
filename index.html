@@ -57,9 +57,9 @@
           </ul>
           <fieldset class="modes">
             <legend>Choose your level</legend>
-            <label class="mode"><input type="radio" name="mode" value="easy" /><span class="mode-name">Easy</span><span class="mode-stars" aria-hidden="true">★☆☆</span><span class="mode-blurb">Everyday items + hints</span></label>
-            <label class="mode"><input type="radio" name="mode" value="medium" checked /><span class="mode-name">Medium</span><span class="mode-stars" aria-hidden="true">★★☆</span><span class="mode-blurb">Needs local know-how</span></label>
-            <label class="mode"><input type="radio" name="mode" value="hard" /><span class="mode-name">Hard</span><span class="mode-stars" aria-hidden="true">★★★</span><span class="mode-blurb">Edge cases, 12s timer</span></label>
+            <label class="mode"><input type="radio" name="mode" value="easy" /><span class="mode-name">Easy</span><span class="mode-stars" data-n="1" aria-hidden="true"><i></i><i></i><i></i></span><span class="mode-blurb">Everyday items + hints</span></label>
+            <label class="mode"><input type="radio" name="mode" value="medium" checked /><span class="mode-name">Medium</span><span class="mode-stars" data-n="2" aria-hidden="true"><i></i><i></i><i></i></span><span class="mode-blurb">Needs local know-how</span></label>
+            <label class="mode"><input type="radio" name="mode" value="hard" /><span class="mode-name">Hard</span><span class="mode-stars" data-n="3" aria-hidden="true"><i></i><i></i><i></i></span><span class="mode-blurb">Edge cases, 12s timer</span></label>
           </fieldset>
           <button class="btn" id="startBtn">Press Start</button>
           <p class="best" id="bestLine"></p>
@@ -72,7 +72,7 @@
               <canvas id="itemCanvas" class="item-sprite" width="128" height="128" aria-hidden="true"></canvas>
             </div>
             <p class="item-name" id="itemName" aria-live="polite"></p>
-            <p class="question">Where should this go?</p>
+            <p class="question"><span class="drag-cue" aria-hidden="true">✋</span> <b>Drag it</b> into the right bin <span class="question-alt">(or tap a bin / press 1, 2, 3)</span></p>
             <div class="timer hidden" id="timer" aria-hidden="true"><span id="timerBar"></span></div>
             <button class="hint-btn hidden" id="hintBtn">💡 Need a hint?</button>
             <p class="hint-text hidden" id="hintText" aria-live="polite"></p>
@@ -100,6 +100,17 @@
             <p class="grade-msg" id="gradeMsg"></p>
           </div>
           <div class="review" id="review"></div>
+          <div class="share" id="share">
+            <h3>Challenge a friend</h3>
+            <label class="sr-only" for="shareText">Message to share</label>
+            <textarea id="shareText" rows="5" spellcheck="false"></textarea>
+            <div class="share-actions">
+              <a class="btn btn-small" id="smsBtn" href="#">Text a friend</a>
+              <button class="btn btn-small btn-ghost" id="copyBtn">Copy</button>
+              <button class="btn btn-small btn-ghost hidden" id="nativeShareBtn">Share…</button>
+            </div>
+            <p class="share-status" id="shareStatus" aria-live="polite"></p>
+          </div>
           <div class="end-actions">
             <button class="btn" id="againBtn">Play again</button>
             <button class="btn btn-ghost" id="levelUpBtn">Try Hard mode</button>
@@ -118,7 +129,7 @@
           <dt>Thu</dt><dd>12pm–6pm</dd>
           <dt>Sat</dt><dd>10am–2pm</dd>
         </dl>
-        <p class="small">Takes what curbside can't: soft plastics, foam, electronics, batteries, bulbs and more.</p>
+        <p class="small">Takes what curbside can't: chip bags, foam, electronics, batteries, pens, shoes and more. Everything must be clean and dry.</p>
         <a class="link-btn" href="https://www.cincinnatirecyclingandreusehub.org/" target="_blank" rel="noopener">Visit the Hub site ↗</a>
       </aside>
     </section>
@@ -261,12 +272,12 @@
           <div class="guide-body">
             <p>The <b>Cincinnati Recycling &amp; Reuse Hub</b> fills the gaps curbside can't. It's a nonprofit drop-off center at <b>911 Evans St</b> in Lower Price Hill (park in the lot on Woodrow St).</p>
             <div class="hub-grid">
-              <div><canvas data-sprite="plastic_bag" aria-hidden="true"></canvas><h3>General plastics</h3><p>Soft plastics (bags, bubble wrap), rigid plastics, clean white foam. Included with a <b>Hub Club</b> membership ($10–15/mo) or a 30-day pass.</p></div>
-              <div><canvas data-sprite="batteries" aria-hidden="true"></canvas><h3>E-Waste Plus</h3><p>Electronics in any condition, batteries, lightbulbs, vapes, ink cartridges, CDs &amp; VHS. Small fees apply; lithium batteries are free.</p></div>
-              <div><canvas data-sprite="eyeglasses" aria-hidden="true"></canvas><h3>Reusables, free</h3><p>Eyeglasses, shoes, jeans, pill bottles and wrapped utensils go to local nonprofits.</p></div>
+              <div><canvas data-sprite="plastic_bag" aria-hidden="true"></canvas><h3>General plastics</h3><p>Chip bags, candy wrappers, bread &amp; zip-top bags, bubble wrap, six-pack rings, foam takeout boxes, #1–7 rigid plastics (even unmarked), straws, utensils, foil, toothpaste tubes, deodorant, unwearable socks &amp; denim. Included with a <b>Hub Club</b> membership or a 30-day pass.</p></div>
+              <div><canvas data-sprite="batteries" aria-hidden="true"></canvas><h3>E-Waste Plus</h3><p>Electronics in any condition, batteries, lightbulbs, vapes, ink cartridges, CDs &amp; VHS. Small fees apply; lithium batteries are free. The <b>Tinker Team</b> repairs what it can.</p></div>
+              <div><canvas data-sprite="eyeglasses" aria-hidden="true"></canvas><h3>Reusables, free</h3><p>Eyeglasses, pill bottles, corks, hangers, binders, pens &amp; markers, crayons, gift bags &amp; wrap, plant pots, egg cartons, foam coolers, wearable shoes and wrapped utensils.</p></div>
               <div><canvas data-sprite="cardboard" aria-hidden="true"></canvas><h3>Hub Shop</h3><p>Donate usable household items, or shop secondhand school supplies, pots and cards on the 4th floor.</p></div>
             </div>
-            <p class="callout"><b>Prep:</b> clean &amp; dry, sorted by type, plastics nested by number. Cash preferred. The Hub does <b>not</b> take items that belong in your curbside cart, or furniture, mattresses, clothing (other than jeans and shoes), paint or hazardous waste.</p>
+            <p class="callout"><b>Prep:</b> clean &amp; dry, sorted by type, plastics nested by number. Cash preferred. The Hub does <b>not</b> take items that belong in your curbside cart, or furniture, mattresses, most clothing, or hazardous waste.</p>
           </div>
         </details>
 
